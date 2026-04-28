@@ -1,0 +1,45 @@
+services:
+  web:
+    build: .
+    container_name: webpool_web
+    ports:
+      - "8080:80"
+    environment:
+      DB_HOST: db
+      DB_NAME: webpool
+      DB_USER: webpool
+      DB_PASS: webpool_pass
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - webpool_net
+    volumes:
+      - ./src:/var/www/html
+
+  db:
+    image: mysql:8.0
+    container_name: webpool_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_pass
+      MYSQL_DATABASE: webpool
+      MYSQL_USER: webpool
+      MYSQL_PASSWORD: webpool_pass
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - webpool_net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot_pass"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db_data:
+
+networks:
+  webpool_net:
+    driver: bridge
